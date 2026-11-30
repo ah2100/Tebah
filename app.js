@@ -17,7 +17,7 @@ const BACKS = [['', '없음'], ['tree', '큰 나무'], ['apple', '사과나무']
 const FRONTS = [['', '없음'], ['bench', '벤치'], ['flowers', '꽃밭'], ['mush', '버섯'], ['bush', '덤불']];
 const PROP_H = { tree: 60, apple: 60, lamp: 56, bench: 28, flowers: 26, mush: 32, bush: 28 };
 const LOTS = [ // 마을 지도의 집터(390px 기준 좌표)
-  [14, 150], [148, 142], [284, 150], [14, 318], [284, 318], [14, 520], [148, 532], [284, 520], [14, 700], [148, 712], [284, 700]
+  [28, 150], [152, 142], [284, 150], [28, 318], [284, 318], [28, 520], [152, 532], [284, 520], [28, 700], [152, 712], [284, 700]
 ];
 const TOPICS = [['health', '건강', '건강을 위해 기도 부탁드려요. '], ['kid', '자녀', '아이를 위해 기도 부탁드려요. '], ['work', '일터', '일터를 위해 기도 부탁드려요. '], ['thanks', '감사', '감사한 일이 있어요! ']];
 const CAST_KINDS = [['notice', '모임 공지'], ['event', '경조사'], ['pray', '긴급 기도']];
@@ -285,7 +285,7 @@ routes.map = () => {
     const cnt = openPublic(h.id).filter(isNew).length;
     const ev = houseEvent(h.id);
     return `<button class="home" style="left:${x}px;top:${y}px" data-act="go:#/house/${h.id}" aria-label="${esc(h.name)} 집에 놀러 가기">
-      ${h.back ? `<img src="${img(h.back)}" alt="" style="position:absolute;left:50px;top:-14px;height:${PROP_H[h.back]}px">` : ''}
+      ${h.back ? `<img src="${img(h.back)}" alt="" style="position:absolute;left:-22px;top:-24px;height:${PROP_H[h.back] + 10}px">` : ''}
       <img class="hs" src="${img(h.house)}" alt="">
       ${h.front ? `<img src="${img(h.front)}" alt="" style="position:absolute;left:-10px;top:66px;height:${PROP_H[h.front]}px">` : ''}
       ${ppl.map((m, i) => `<img class="ch" src="${charImg(m.char)}" alt="" style="left:${ppl.length > 1 ? 44 + i * 22 : 58}px;top:${42 + i * 2}px">`).join('')}
@@ -581,9 +581,9 @@ routes.movein = (step) => {
     <button class="btn block" data-act="mvNext1">${!h && u.mode === 'join' ? '같은 집으로 입주하기' : '다음: 집과 마당 고르기'}</button></div>`;
   if (step === '2') return `<div class="page" style="padding-bottom:30px">${steps(2)}<h1>집과 마당을 골라요</h1>
     <div class="stage" style="height:200px">
-      ${u.back ? `<img src="${img(u.back)}" alt="" style="position:absolute;left:52%;top:6px;height:${PROP_H[u.back] * 2}px">` : ''}
+      ${u.back ? `<img src="${img(u.back)}" alt="" style="position:absolute;left:calc(50% - 150px);top:-6px;height:${PROP_H[u.back] * 2.6}px">` : ''}
       <img src="${img(u.house)}" alt="고른 집" style="position:absolute;left:50%;transform:translateX(-50%);top:8px;height:184px">
-      ${u.front ? `<img src="${img(u.front)}" alt="" style="position:absolute;left:8%;bottom:8px;height:${PROP_H[u.front] * 1.8}px">` : ''}
+      ${u.front ? `<img src="${img(u.front)}" alt="" style="position:absolute;left:calc(50% - 120px);bottom:6px;height:${PROP_H[u.front] * 1.8}px">` : ''}
       <img src="${charImg(u.char)}" alt="" style="position:absolute;right:10px;bottom:8px;height:100px"></div>
     <div class="grid4">${HOUSES.map(([k, l]) => `<button class="pick ${u.house === k ? 'on' : ''}" style="height:74px;justify-content:center" data-act="mvHouse:${k}" aria-label="${l}"><img src="${img(k)}" alt="" style="height:62px"></button>`).join('')}</div>
     <span class="sub">집 뒤에 세울 것</span><div class="grid4">${BACKS.map(([k, l]) => `<button class="pick ${u.back === k ? 'on' : ''}" style="height:56px;justify-content:center" data-act="mvBack:${k}" aria-label="${l}">${k ? `<img src="${img(k)}" alt="" style="height:44px">` : l}</button>`).join('')}</div>
