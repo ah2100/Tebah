@@ -1,0 +1,83 @@
+rules_version = '2';
+// 705테바 마을 보안 규칙
+// - 초대 코드를 넣고 들어온 사람만 마을을 볼 수 있어요.
+// - "리더님들께만" 기도제목은 리더(이장·헬퍼)와 쓴 사람만 볼 수 있어요.
+// - 쪽지는 받는 집 식구와 쓴 사람만 볼 수 있어요.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function vref() { return /databases/$(db)/documents/villages/main; }
+    function v() { return get(vref()).data; }
+    function signed() { return request.auth != null; }
+    function me() { return /databases/$(db)/documents/villages/main/members/$(request.auth.uid); }
+    function member() { return signed() && exists(me()); }
+    function chief() { return signed() && v().chiefUid == request.auth.uid; }
+    function leader() { return signed() && (v().chiefUid == request.auth.uid || request.auth.uid in v().leaders); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function onlyMyPray() {
+      return changed().hasOnly(['prayedBy'])
+        && request.resource.data.prayedBy.toSet().difference(resource.data.prayedBy.toSet()).hasOnly([request.auth.uid])
+        && resource.data.prayedBy.toSet().difference(request.resource.data.prayedBy.toSet()).hasOnly([request.auth.uid]);
+    }
+
+    match /villages/main {
+      allow get: if member() || resource == null;
+      allow list: if false;
+      allow create: if signed() && request.resource.data.chiefUid == request.auth.uid
+        && request.resource.data.leaders == [request.auth.uid];
+      allow update: if chief() && changed().hasOnly(['leaders', 'name', 'inviteCode']);
+    }
+
+    match /villages/main/members/{uid} {
+      allow read: if member();
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.code == v().inviteCode
+        && request.resource.data.role == (v().chiefUid == uid ? 'chief' : 'member');
+      allow update: if signed() && request.auth.uid == uid && !changed().hasAny(['role', 'code']);
+      allow delete: if chief();
+    }
+
+    match /villages/main/houses/{hid} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.members == [request.auth.uid];
+      allow update: if member() && (
+        (request.auth.uid in resource.data.members && request.resource.data.members == resource.data.members)
+        || (changed().hasOnly(['members', 'lastJoinCode'])
+            && request.resource.data.lastJoinCode == resource.data.joinCode
+            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).hasOnly([request.auth.uid])));
+      allow delete: if chief();
+    }
+
+    match /villages/main/prayers/{pid} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.authorUid == request.auth.uid && request.resource.data.prayedBy.size() == 0;
+      allow update: if member() && (onlyMyPray() || resource.data.authorUid == request.auth.uid);
+      allow delete: if signed() && (resource.data.authorUid == request.auth.uid || leader());
+    }
+
+    match /villages/main/privatePrayers/{pid} {
+      allow read: if signed() && (leader() || resource.data.authorUid == request.auth.uid);
+      allow create: if member() && request.resource.data.authorUid == request.auth.uid && request.resource.data.prayedBy.size() == 0;
+      allow update: if signed() && ((leader() && onlyMyPray()) || resource.data.authorUid == request.auth.uid);
+      allow delete: if signed() && (resource.data.authorUid == request.auth.uid || leader());
+    }
+
+    match /villages/main/notes/{nid} {
+      allow read: if member() && (resource.data.authorUid == request.auth.uid || get(me()).data.houseId == resource.data.toHouse);
+      allow create: if member() && request.resource.data.authorUid == request.auth.uid;
+      allow delete: if member() && (resource.data.authorUid == request.auth.uid || get(me()).data.houseId == resource.data.toHouse);
+    }
+
+    match /villages/main/broadcasts/{bid} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.by == request.auth.uid
+        && (leader() || request.resource.data.auto == true);
+      allow delete: if leader();
+    }
+
+    match /villages/main/events/{eid} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.by == request.auth.uid;
+      allow delete: if signed() && (resource.data.by == request.auth.uid || leader());
+    }
+  }
+}
