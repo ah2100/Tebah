@@ -111,6 +111,8 @@ class DemoStore {
   async addEvent(e) { this.db.events.push(Object.assign({ id: 'e' + uid6(), by: this.uid, createdAt: now() }, e)); this.save(); }
   async deleteEvent(id) { this.db.events = this.db.events.filter((x) => x.id !== id); this.save(); }
   async setLeaders(list) { this.db.village.leaders = list; this.save(); }
+  async setChief(id) { const v = this.db.village; v.leaders = [...new Set([...(v.leaders || []), id, this.uid])]; v.chiefUid = id; this.save(); }
+  async leave() { this.reset(); }
   async enablePush() { throw new Error('체험판에서는 알림이 오지 않아요. 실제 마을을 열면 켤 수 있어요.'); }
   reset() { localStorage.removeItem(this.key); location.hash = '#/map'; location.reload(); }
 }
@@ -192,6 +194,26 @@ class FirebaseStore {
   async addEvent(e) { await this.fs.addDoc(this.col('events'), Object.assign({ by: this.uid, createdAt: now() }, e)); }
   async deleteEvent(id) { await this.fs.deleteDoc(this.ref('events', id)); }
   async setLeaders(list) { await this.fs.updateDoc(this.fs.doc(this.db, 'villages', 'main'), { leaders: list }); }
+  async setChief(id) { // 이장 넘기기: 새 이장도, 나도 리더(헬퍼)로 남아요
+    const v = this.data.village; const leaders = [...new Set([...(v.leaders || []), id, this.uid])];
+    await this.fs.updateDoc(this.fs.doc(this.db, 'villages', 'main'), { chiefUid: id, leaders });
+  }
+  async leave() { // 마을에서 나가기: 내가 쓴 글을 지우고, 집이 비면 집도 지워요
+    const { getDocs, query, where, deleteDoc, updateDoc, arrayRemove } = this.fs; const uid = this.uid;
+    const me = this.data.members.find((m) => m.id === uid) || {}; const h = this.data.houses.find((x) => x.id === me.houseId);
+    const mine = async (c, f) => { const s = await getDocs(query(this.col(c), where(f, '==', uid))); await Promise.all(s.docs.map((d) => deleteDoc(d.ref))); };
+    await mine('prayers', 'authorUid'); await mine('privatePrayers', 'authorUid'); await mine('notes', 'authorUid'); await mine('events', 'by');
+    if (h) {
+      if ((h.members || []).length <= 1) {
+        const s = await getDocs(query(this.col('notes'), where('toHouse', '==', h.id))); await Promise.all(s.docs.map((d) => deleteDoc(d.ref)));
+        await deleteDoc(this.ref('houses', h.id));
+      } else await updateDoc(this.ref('houses', h.id), { members: arrayRemove(uid) });
+    }
+    const v = this.data.village || {};
+    if ((v.leaders || []).includes(uid)) await updateDoc(this.fs.doc(this.db, 'villages', 'main'), { leaders: arrayRemove(uid) });
+    (this._ru || []).forEach((u) => u()); this.unsubs.forEach((u) => u());
+    await deleteDoc(this.ref('members', uid));
+  }
   async enablePush() {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('이 휴대폰 브라우저는 알림을 지원하지 않아요. 아이폰은 먼저 "홈 화면에 추가"를 해 주세요.');
     if (!CFG.vapidKey) throw new Error('알림 설정(vapidKey)이 아직 없어요. 이장님께 알려 주세요.');
@@ -556,14 +578,29 @@ routes.me = () => {
     <button class="btn light block" data-act="go:#/movein/1">캐릭터 · 집 바꾸기</button>
     ${isChief() ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><h2>이장님 메뉴</h2>
       <span class="small">테바원들에게 보낼 마을 초대 코드</span><div class="between"><b class="jua" style="font-size:26px;letter-spacing:2px">${esc(v.inviteCode || '')}</b><button class="chip" data-act="copy:${esc(location.origin + location.pathname)} 초대코드 ${esc(v.inviteCode || '')}">링크와 함께 복사</button></div>
-      <span class="small">리더 기도 노트를 함께 볼 헬퍼님 (눌러서 지정/해제)</span>
-      <div class="grid2">${S.members.filter((x) => x.id !== store.uid).map((x) => { const on = (v.leaders || []).includes(x.id); return `<button class="chip ${on ? 'on' : ''}" data-act="leader:${x.id}">${esc(nameLabel(x.id))}</button>`; }).join('') || '<span class="sub small">아직 들어온 사람이 없어요</span>'}</div></div>` : ''}
+      <span class="small">헬퍼님 지정 · 누르면 지정, 다시 누르면 해제<br>헬퍼님은 리더 기도수첩을 보고 이장 방송도 할 수 있어요</span>
+      <div class="grid2">${S.members.filter((x) => x.id !== store.uid).map((x) => { const on = (v.leaders || []).includes(x.id); return `<button class="chip ${on ? 'on' : ''}" data-act="leader:${x.id}">${esc(nameLabel(x.id))}</button>`; }).join('') || '<span class="sub small">아직 들어온 사람이 없어요</span>'}</div>
+      <span class="small" style="margin-top:6px">이장 넘기기 · 새 이장님을 누르세요<br>넘긴 뒤에도 헬퍼로 남아 기도수첩을 볼 수 있어요. 폰을 바꿀 때는 새 폰으로 먼저 마을에 들어온 뒤, 이 폰에서 새 폰의 나에게 넘겨 주세요.</span>
+      <div class="grid2">${S.members.filter((x) => x.id !== store.uid).map((x) => `<button class="chip" data-act="chiefTo:${x.id}">${esc(nameLabel(x.id))}</button>`).join('') || '<span class="sub small">아직 들어온 사람이 없어요</span>'}</div></div>` : ''}
+    <button class="btn light block" data-act="leave" style="color:#9A4A3A">마을에서 나가기</button>
     ${store.demo ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><h2>체험판이에요</h2><span class="small">지금은 이 폰에만 저장돼요. 다른 사람과 함께 쓰려면 설치 안내서대로 Firebase를 연결해 주세요.</span><button class="chip" data-act="reset">체험판 처음부터 다시</button></div>` : ''}
   </div>${dock('me')}`;
 };
 ACT.push = async () => { await store.enablePush(); toast('알림을 켰어요'); };
 ACT.copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('복사했어요. 카톡에 붙여넣어 보내세요'); } catch (e) { prompt('아래 내용을 길게 눌러 복사하세요', t); } };
 ACT.leader = async (id) => { const v = S.village; const l = new Set(v.leaders || []); l.has(id) ? l.delete(id) : l.add(id); l.add(v.chiefUid); await store.setLeaders([...l]); };
+ACT.chiefTo = async (id) => {
+  const who = nameLabel(id) || '이웃';
+  if (!confirm(`${who}님께 이장을 넘길까요?\n\n넘긴 뒤에는 헬퍼로 남아요. 다시 돌려받으려면 새 이장님이 넘겨 줘야 해요.`)) return;
+  await store.setChief(id); toast(`${who}님이 새 이장님이 되었어요`); paint();
+};
+ACT.leave = async () => {
+  if (isChief()) return toast('이장님은 먼저 다른 분께 이장을 넘겨 주세요');
+  const h = myHouse(); const last = h && (h.members || []).length <= 1;
+  if (!confirm(`마을에서 나갈까요?\n\n내가 쓴 기도제목, 쪽지, 일정이 모두 지워지고 되돌릴 수 없어요.${last ? '\n우리 집도 마을 지도에서 사라져요.' : ''}`)) return;
+  try { await store.leave(); } catch (e) { return toast('나가지 못했어요. 잠시 뒤 다시 해 주세요'); }
+  alert('마을에서 나갔어요. 그동안 함께해 주셔서 고마워요.'); location.hash = '#/map'; location.reload();
+};
 ACT.reset = () => { if (confirm('체험판 기록을 모두 지우고 처음부터 시작할까요?')) store.reset(); };
 
 /* ---------- 8. 입주식 ---------- */
