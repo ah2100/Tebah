@@ -19,7 +19,7 @@ const PROP_H = { tree: 60, apple: 60, lamp: 56, bench: 28, flowers: 26, mush: 32
 const LOTS = [ // 마을 지도의 집터(390px 기준 좌표)
   [28, 150], [152, 142], [284, 150], [28, 318], [284, 318], [28, 520], [152, 532], [284, 520], [28, 700], [152, 712], [284, 700]
 ];
-const TOPICS = [['health', '건강', '건강을 위해 기도 부탁드려요. '], ['kid', '자녀', '아이를 위해 기도 부탁드려요. '], ['work', '일터', '일터를 위해 기도 부탁드려요. '], ['thanks', '감사', '감사한 일이 있어요! ']];
+const TOPICS = [['health', '건강', '건강을 위해 기도 부탁드려요. '], ['kid', '자녀', '아이를 위해 기도 부탁드려요. '], ['family', '부부·부모님', '부부·부모님을 위해 기도 부탁드려요. '], ['work', '일터', '일터를 위해 기도 부탁드려요. '], ['thanks', '감사', '감사한 일이 있어요! '], ['etc', '기타', '']];
 const CAST_KINDS = [['notice', '모임 공지'], ['event', '경조사'], ['pray', '긴급 기도']];
 const img = (n) => `img/${n}.webp`;
 const charImg = (c) => img('char_' + (c || 'w1'));
@@ -412,8 +412,8 @@ routes.write = () => {
   <div class="page">
     <h1>기도제목 올리기</h1><span class="sub">${esc(h.name)} 우체통에 넣어요</span>
     ${!u.quiet ? `
-    <span class="sub">무엇에 대한 기도인가요? 누르면 첫 문장이 채워져요</span>
-    <div class="grid4">${TOPICS.map(([k, l]) => `<button class="chip ${u.topic === k ? 'on' : ''}" data-act="topic:${k}">${l}</button>`).join('')}</div>
+    <span class="sub">무엇에 대한 기도인가요? 안 골라도 괜찮아요</span>
+    <div class="grid3 topics">${TOPICS.map(([k, l]) => `<button class="chip ${u.topic === k ? 'on' : ''}" data-act="topic:${k}">${l}</button>`).join('')}</div>
     <label class="field"><span class="sr">기도제목</span><textarea class="txt" id="wText" maxlength="500" placeholder="한두 줄이면 충분해요. 키보드의 마이크 버튼을 누르면 말로 쓸 수 있어요.">${esc(u.text)}</textarea></label>
     <button class="btn light block" data-act="quiet:1" style="background:#EFE7F7;border-style:dashed">${ICON.lock}말하기 어려운 기도제목이 있어요</button>` : `
     <div class="card" style="background:#EFE7F7;display:flex;flex-direction:column;gap:8px"><h2>내용은 쓰지 않아도 돼요</h2><span>이웃들에게는 "${esc(h.name)}에 기도가 필요해요"라고만 보여요. 이웃들은 내용을 몰라도 함께 기도할 수 있어요.</span><button class="chip" data-act="quiet:0" style="align-self:flex-start">글로 쓰기로 돌아가기</button></div>`}
@@ -436,7 +436,7 @@ ACT.submitPrayer = async (_, el) => {
   const text = (u.text || '').trim();
   if (!u.quiet && (!text || TOPICS.some((x) => text === x[2].trim()))) return toast('기도제목을 한 줄만 더 적어 주세요');
   el.disabled = true;
-  await store.addPrayer({ houseId: h.id, authorLabel: meM().name || '', text: u.quiet ? '' : text, topic: u.topic, quiet: u.quiet, scope: u.scope });
+  await store.addPrayer({ houseId: h.id, authorLabel: meM().name || '', text: u.quiet ? '' : text, topic: u.topic || 'etc', quiet: u.quiet, scope: u.scope });
   UI.write = null; toast(u.scope === 'leaders' ? '리더님들께만 보냈어요' : '우체통에 넣었어요. 이웃들에게 알림이 가요'); go('#/house/' + h.id);
 };
 
