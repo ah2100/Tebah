@@ -24,7 +24,14 @@ service cloud.firestore {
       allow list: if false;
       allow create: if signed() && request.resource.data.chiefUid == request.auth.uid
         && request.resource.data.leaders == [request.auth.uid];
-      allow update: if chief() && changed().hasOnly(['leaders', 'name', 'inviteCode']);
+      // 이장: 헬퍼 지정, 이름·초대 코드 변경, 이장 넘기기(마을 식구에게만, 새 이장은 리더 명단에 포함)
+      allow update: if (chief() && changed().hasOnly(['leaders', 'name', 'inviteCode', 'chiefUid'])
+          && exists(/databases/$(db)/documents/villages/main/members/$(request.resource.data.chiefUid))
+          && request.resource.data.chiefUid in request.resource.data.leaders)
+        // 헬퍼가 마을을 나갈 때: 리더 명단에서 자기만 빠지기
+        || (signed() && changed().hasOnly(['leaders'])
+          && resource.data.leaders.toSet().difference(request.resource.data.leaders.toSet()).hasOnly([request.auth.uid])
+          && request.resource.data.leaders.toSet().difference(resource.data.leaders.toSet()).size() == 0);
     }
 
     match /villages/main/members/{uid} {
@@ -33,7 +40,8 @@ service cloud.firestore {
         && request.resource.data.code == v().inviteCode
         && request.resource.data.role == (v().chiefUid == uid ? 'chief' : 'member');
       allow update: if signed() && request.auth.uid == uid && !changed().hasAny(['role', 'code']);
-      allow delete: if chief();
+      // 이장이 내보내거나, 이장이 아닌 사람이 스스로 나가기
+      allow delete: if chief() || (signed() && request.auth.uid == uid && v().chiefUid != uid);
     }
 
     match /villages/main/houses/{hid} {
@@ -43,8 +51,13 @@ service cloud.firestore {
         (request.auth.uid in resource.data.members && request.resource.data.members == resource.data.members)
         || (changed().hasOnly(['members', 'lastJoinCode'])
             && request.resource.data.lastJoinCode == resource.data.joinCode
-            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).hasOnly([request.auth.uid])));
-      allow delete: if chief();
+            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).hasOnly([request.auth.uid]))
+        // 부부 중 한 사람이 나갈 때: 집 식구 명단에서 자기만 빠지기
+        || (request.auth.uid in resource.data.members && changed().hasOnly(['members'])
+            && resource.data.members.toSet().difference(request.resource.data.members.toSet()).hasOnly([request.auth.uid])
+            && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0));
+      // 이장이 지우거나, 혼자 사는 사람이 나가면서 집을 비우기
+      allow delete: if chief() || (member() && resource.data.members == [request.auth.uid]);
     }
 
     match /villages/main/prayers/{pid} {
