@@ -389,7 +389,7 @@ routes.house = (hid) => {
       ${myPrivate.map((p) => prayerCard(p, mine)).join('')}
     </div>
     ${mine ? `<div class="card"><h2 style="margin-bottom:6px">받은 쪽지</h2>${notes.length ? notes.slice(0, 20).map((n) => `<div style="padding:6px 0;border-top:1px dashed #C9B48A"><span class="sub small">${esc(nameLabel(n.authorUid))} · ${ago(n.createdAt)}</span><br>${esc(n.text)}</div>`).join('') : '<p class="empty">아직 받은 쪽지가 없어요.</p>'}</div>` : `<p class="sub small row">${ICON.lock}누가 기도했는지는 ${esc(h.name)}만 볼 수 있어요.</p>`}
-    ${thanks.length ? `<div class="card"><h2 style="margin-bottom:6px">감사 앨범</h2>${thanks.slice(0, 10).map((p) => `<div style="padding:6px 0;border-top:1px dashed #C9B48A">${esc(p.text || '기도가 응답됐어요')}<br><span class="sub small">${ago(p.createdAt)} · ${(p.prayedBy || []).length}가정이 함께 기도</span></div>`).join('')}</div>` : ''}
+    ${thanks.length ? `<div class="card"><h2 style="margin-bottom:6px">감사 앨범</h2>${thanks.slice(0, 10).map((p) => `<div style="padding:6px 0;border-top:1px dashed #C9B48A">${esc(p.text || '기도가 응답됐어요')}<br><span class="between"><span class="sub small">${ago(p.createdAt)} · ${(p.prayedBy || []).length}가정이 함께 기도</span>${p.authorUid === store.uid ? `<button class="chip" data-act="delThanks:${p.id}">지우기</button>` : ''}</span></div>`).join('')}</div>` : ''}
   </div>
   ${dock('house')}`;
 };
@@ -422,6 +422,7 @@ ACT.noteSend = async (hid) => {
   await store.addNote({ toHouse: hid, fromHouse: meM().houseId || null, text: t }); UI.noteFor = null; UI.house[hid] = 'note'; toast('쪽지를 넣었어요'); paint();
 };
 ACT.thanks = async (id) => { await store.setPrayer(id, { status: 'thanks', thankedAt: now() }); toast('감사 앨범으로 옮겼어요'); };
+ACT.delThanks = async (id) => { if (confirm('감사 앨범에서 이 글을 지울까요? 지우면 되돌릴 수 없어요.')) { await store.deletePrayer(id); toast('지웠어요'); } };
 ACT.del = async (id) => { if (confirm('이 기도제목을 지울까요? 지우면 되돌릴 수 없어요.')) { await store.deletePrayer(id); toast('지웠어요'); } };
 
 /* ---------- 3. 기도제목 올리기 ---------- */
