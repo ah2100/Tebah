@@ -104,3 +104,4 @@ textarea.txt{min-height:110px;resize:vertical;line-height:1.55}
   .hud .cast{font-size:13px}
 }
 .topics .chip{padding:0 4px;letter-spacing:-.3px}
+.home .plate.mine{background:var(--orange);color:var(--ink)}
