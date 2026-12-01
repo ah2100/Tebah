@@ -313,8 +313,7 @@ routes.map = () => {
       ${ppl.map((m, i) => `<img class="ch" src="${charImg(m.char)}" alt="" style="left:${ppl.length > 1 ? 44 + i * 22 : 58}px;top:${42 + i * 2}px">`).join('')}
       ${cnt ? `<span class="flag">${ICON.flag}</span><span class="badge" style="position:absolute;left:-6px;top:0">${cnt}</span>` : ''}
       ${ev ? `<span class="tag ev">${esc(ev)}</span>` : ''}
-      ${h.id === me.houseId ? '<span class="me">우리 집</span>' : ''}
-      <span class="plate">${esc(h.name)}</span>
+      <span class="plate${h.id === me.houseId ? ' mine' : ''}">${h.id === me.houseId ? '★ ' : ''}${esc(h.name)}</span>
     </button>`;
   }).join('');
   return `
