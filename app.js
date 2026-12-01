@@ -7,8 +7,14 @@ const DAY = 86400000;
 /* ---------- 그림과 선택지 ---------- */
 const CHARS = [
   ['w1', '단발'], ['w2', '긴 생머리'], ['w3', '웨이브'], ['w4', '똥머리'], ['w5', '안경 단발'], ['w6', '묶은 머리'],
-  ['m1', '가르마'], ['m2', '짧은 머리'], ['m3', '안경'], ['m4', '곱슬'], ['m5', '웨이브'], ['m6', '모자']
+  ['w7', '화이팅'], ['w8', '줄무늬'], ['w9', '눈웃음'],
+  ['m1', '가르마'], ['m2', '짧은 머리'], ['m3', '안경'], ['m4', '곱슬'], ['m5', '웨이브'], ['m6', '모자'],
+  ['m7', '화이팅'], ['m8', '팔짱']
 ];
+// 옷 색을 바꿀 수 있는 캐릭터와 고를 수 있는 색 (char 값은 'm1' 또는 'm1_green')
+const OUTFITS = {"m1": ["green", "pink", "purple", "red"], "m3": ["blue", "green", "pink", "purple", "red"], "m4": ["blue", "green", "pink", "purple"], "m6": ["blue", "green", "pink", "red"], "m7": ["blue", "green", "pink", "purple", "red"], "m8": ["blue", "green", "pink", "purple", "red"], "w4": ["blue", "green", "pink", "red"], "w5": ["blue", "pink", "purple", "red"], "w6": ["blue", "green", "pink", "purple"], "w7": ["blue", "green", "pink", "red"], "w9": ["blue", "green", "pink", "purple"]};
+const COLOR_DOT = { blue: '#5B8FD6', green: '#5DB65D', pink: '#D97AA0', purple: '#9A7BD6', red: '#D45B4B', yellow: '#C9A93A' };
+const charBase = (c) => (c || 'w1').split('_')[0];
 const HOUSES = [
   ['house1', '귤색 발코니 집'], ['house2', '분홍 계단 집'], ['house3', '보라 둥근 집'], ['house4', '하늘색 창문 집'],
   ['house5', '나무 품은 집'], ['house6', '연두 지붕 집'], ['house7', '노랑 다락방 집'], ['house8', '풍차 벽돌집']
@@ -610,8 +616,15 @@ routes.movein = (step) => {
   const u = UI.mv = UI.mv || { char: m.char || 'w1', name: m.name || '', house: h ? h.house : 'house1', back: h ? h.back || '' : 'apple', front: h ? h.front || '' : 'flowers', hname: h ? h.name : '', plate: h ? h.plate || '' : '', lot: h ? h.lot : null, mode: 'new', code: '' };
   const steps = (n) => `<div class="steps">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div><span class="sub small">입주식 ${n}/3</span>`;
   if (step === '1') return `<div class="page" style="padding-bottom:30px">${steps(1)}<h1>나를 닮은 캐릭터를 골라요</h1>
-    <div class="stage" style="height:150px;display:flex;align-items:flex-end;justify-content:center;gap:16px"><img src="${charImg(u.char)}" alt="고른 캐릭터" style="height:136px"><span class="plate" style="margin-bottom:60px;font-size:16px">${esc((CHARS.find((c) => c[0] === u.char) || [])[1] || '')}</span></div>
-    <div class="grid4">${CHARS.map(([k, l]) => `<button class="pick ${u.char === k ? 'on' : ''}" style="height:94px" data-act="mvChar:${k}" aria-label="${l}"><img src="${charImg(k)}" alt="" style="height:66px">${l}</button>`).join('')}</div>
+    <div class="stage" style="height:150px;display:flex;align-items:flex-end;justify-content:center;gap:16px"><img src="${charImg(u.char)}" alt="고른 캐릭터" style="height:136px"><span class="plate" style="margin-bottom:60px;font-size:16px">${esc((CHARS.find((c) => c[0] === charBase(u.char)) || [])[1] || '')}</span></div>
+    ${(() => {
+      const others = S.members.filter((x) => x.id !== store.uid).map((x) => x.char || '');
+      const usedBase = new Set(others.map(charBase)); const base = charBase(u.char); const cur = u.char.split('_')[1] || '';
+      const pick = ([k, l]) => `<button class="pick ${base === k ? 'on' : ''}" style="height:94px;position:relative" data-act="mvChar:${k}" aria-label="${l}">${usedBase.has(k) ? '<span class="used">사용 중</span>' : ''}<img src="${charImg(k)}" alt="" style="height:66px">${l}</button>`;
+      const colors = OUTFITS[base] ? `<div class="card" style="padding:10px 12px;gap:6px;display:flex;flex-direction:column"><span class="sub small">옷 색 바꾸기${usedBase.has(base) ? ' · 같은 캐릭터를 고른 이웃이 있어요' : ''}</span>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${['', ...OUTFITS[base]].map((c) => { const taken = others.includes(c ? base + '_' + c : base); return `<button class="dot ${cur === c ? 'on' : ''}" data-act="mvColor:${c || 'orig'}" aria-label="${c ? c : '원래 색'}${taken ? ' (사용 중)' : ''}" style="background:${c ? COLOR_DOT[c] : 'var(--paper)'};color:${c ? '#fff' : 'var(--ink)'}">${c ? (taken ? '사용' : '') : '원래'}</button>`; }).join('')}</div></div>` : '';
+      return `${colors}<span class="sub small">여자</span><div class="grid4">${CHARS.filter((c) => c[0][0] === 'w').map(pick).join('')}</div><span class="sub small">남자</span><div class="grid4">${CHARS.filter((c) => c[0][0] === 'm').map(pick).join('')}</div>`;
+    })()}
     <label class="field"><span class="sub">마을에서 나를 뭐라고 부를까요?</span><input class="txt" id="mvName" maxlength="10" value="${esc(u.name)}" placeholder="예) 엄마, 아빠, 지은"></label>
     ${!h ? `<span class="sub">우리 집은</span><div class="grid2"><button class="chip ${u.mode === 'new' ? 'on' : ''}" data-act="mvMode:new">새로 지을래요</button><button class="chip ${u.mode === 'join' ? 'on' : ''}" data-act="mvMode:join">배우자 집에 들어가요</button></div>
     ${u.mode === 'join' ? `<input class="txt" id="mvCode" maxlength="8" placeholder="배우자에게 받은 집 초대 코드" value="${esc(u.code)}" style="text-transform:uppercase">` : ''}` : ''}
@@ -640,6 +653,7 @@ routes.movein = (step) => {
 };
 const mvKeep = () => { const g = (id) => { const e = document.getElementById(id); return e ? e.value : null; }; const u = UI.mv; ['mvName:name', 'mvCode:code', 'mvHname:hname', 'mvPlate:plate'].forEach((p) => { const [id, k] = p.split(':'); const v = g(id); if (v !== null) u[k] = v; }); };
 ACT.mvChar = (k) => { mvKeep(); UI.mv.char = k; paint(); };
+ACT.mvColor = (c) => { mvKeep(); const b = charBase(UI.mv.char); UI.mv.char = c === 'orig' ? b : b + '_' + c; paint(); };
 ACT.mvMode = (k) => { mvKeep(); UI.mv.mode = k; paint(); };
 ACT.mvHouse = (k) => { mvKeep(); UI.mv.house = k; paint(); };
 ACT.mvBack = (k) => { mvKeep(); UI.mv.back = k; paint(); };
