@@ -90,7 +90,6 @@ textarea.txt{min-height:110px;resize:vertical;line-height:1.55}
 .cal .d.has{background:var(--bg)}
 .cal .d.on{background:var(--sun);border-color:var(--line)}
 .cal .d.today{border-color:var(--orange)}
-.dot{width:8px;height:8px;border-radius:4px;border:1.5px solid var(--line);display:inline-block}
 
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:var(--line);color:var(--cream);padding:10px 16px;border-radius:14px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90%;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -106,5 +105,3 @@ textarea.txt{min-height:110px;resize:vertical;line-height:1.55}
 .topics .chip{padding:0 4px;letter-spacing:-.3px}
 .home .plate.mine{background:var(--orange);color:var(--ink)}
 .pick .used{position:absolute;top:3px;right:3px;background:var(--line);color:var(--cream);font-size:10px;border-radius:6px;padding:0 4px;line-height:15px}
-.dot{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);cursor:pointer;font-family:"Jua",sans-serif;font-size:12px;line-height:1;padding:0}
-.dot.on{outline:3px solid var(--orange);outline-offset:2px}
