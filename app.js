@@ -338,7 +338,7 @@ routes.map = () => {
     <img src="${img('bridge')}" alt="" style="position:absolute;left:162px;top:842px;height:50px">
     <img src="${img('mush')}" alt="" style="position:absolute;left:18px;top:462px;height:40px">
     <img src="${img('flowers')}" alt="" style="position:absolute;left:112px;top:470px;height:32px">
-    <button class="home" style="left:116px;top:298px;width:158px;height:136px" data-act="go:#/broadcast" aria-label="테바회관"><img src="${img('hall')}" alt="" style="width:158px"><span class="plate" style="position:absolute;left:0;right:0;top:114px;margin:0 auto;width:fit-content;background:#4A3420;color:#FFE9B8">테바회관</span></button>
+    <button class="home" style="left:116px;top:288px;width:158px;height:146px" data-act="go:#/broadcast" aria-label="테바회관"><img src="${img('hall')}" alt="" style="width:158px"><span class="plate" style="position:absolute;left:0;right:0;top:124px;margin:0 auto;width:fit-content;background:#4A3420;color:#FFE9B8">테바회관</span></button>
     ${homes}
     ${!me.houseId ? `<div style="position:absolute;left:198px;top:440px;width:60px;text-align:center"><img src="${charImg(me.char)}" alt="내 캐릭터" style="height:70px"><div class="me" style="position:static;transform:none;display:inline-block">나</div></div>` : ''}
   </div></div>
@@ -645,7 +645,7 @@ routes.movein = (step) => {
   return `<div class="page" style="padding-bottom:30px">${steps(3)}<h1>어디에 살까요?</h1><span>점선으로 된 빈 집터를 눌러 골라요.</span>
     <div class="mapwrap stage" id="mapwrap" style="border-radius:20px"><div class="map" id="map" style="height:830px;background:#9FD46A">
       <svg width="390" height="830" viewBox="0 0 390 830" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="M-10 264 H400 M-10 450 H400 M-10 646 H400 M195 264 V830" stroke="#EAD7A8" stroke-width="18"/></svg>
-      <div style="position:absolute;left:116px;top:298px;width:158px;text-align:center;opacity:.9"><img src="${img('hall')}" alt="" style="width:150px"><br><span class="plate" style="background:#4A3420">테바회관</span></div>
+      <div style="position:absolute;left:116px;top:288px;width:158px;text-align:center;opacity:.9"><img src="${img('hall')}" alt="" style="width:150px"><br><span class="plate" style="background:#4A3420">테바회관</span></div>
       ${homes}${lots}</div></div>
     <div class="grid2"><button class="btn light" data-act="go:#/movein/2">이전</button><button class="btn" data-act="mvDone">여기로 이사하기</button></div></div>`;
 };
