@@ -24,7 +24,7 @@ const PROP_H = { tree: 60, apple: 60, lamp: 56, bench: 28, flowers: 26, mush: 32
 const LOTS = [ // 마을 지도의 집터(390px 기준 좌표)
   [28, 150], [152, 142], [284, 150], [28, 318], [284, 318], [28, 520], [152, 532], [284, 520], [28, 700], [152, 712], [284, 700]
 ];
-const TOPICS = [['health', '건강', '건강을 위해 기도 부탁드려요. '], ['kid', '자녀', '아이를 위해 기도 부탁드려요. '], ['family', '부부·부모님', '부부·부모님을 위해 기도 부탁드려요. '], ['work', '일터', '일터를 위해 기도 부탁드려요. '], ['thanks', '감사', '감사한 일이 있어요! '], ['etc', '기타', '']];
+const TOPICS = [['health', '건강', '건강을 위해 기도 부탁드려요. '], ['kid', '자녀', '아이를 위해 기도 부탁드려요. '], ['family', '부부·부모님', '부부·부모님을 위해 기도 부탁드려요. '], ['work', '일터', '일터를 위해 기도 부탁드려요. '], ['etc', '기타', '']];
 const CAST_KINDS = [['notice', '모임 공지'], ['event', '경조사'], ['pray', '긴급 기도']];
 const img = (n) => `img/${n}.webp`;
 const charImg = (c) => img('char_' + charBase(c) + (c && c.endsWith('_g') && !NO_GLASSES.includes(charBase(c)) ? '_g' : ''));
@@ -85,7 +85,9 @@ class DemoStore {
       P('p3', 'h2', 'u2', '아빠', '12월 3일 아버님 무릎 수술이 잘 되고 회복이 빠르시길.', 72, ['u1', 'u5']),
       P('p4', 'h4', 'u4', '아빠', '다음 주 이직 면접이 있어요. 떨지 않고 준비한 만큼 말하도록.', 5, []),
       P('p5', 'h7', 'u7', '엄마', '어머님 건강검진 결과가 다음 주에 나와요. 평안한 마음으로 기다리도록.', 8, ['u1']),
-      P('p6', 'h5', 'u5', '엄마', '', 20, ['u2'], { quiet: true })
+      P('p6', 'h5', 'u5', '엄마', '', 20, ['u2'], { quiet: true }),
+      P('g1', 'h2', 'u2', '아빠', '출근길 지하철에서 시편 23편을 읽는데 "내 잔이 넘치나이다"가 마음에 박혔어요. 바쁜 한 주였는데 돌아보니 채워 주신 게 많았네요.', 30, ['u1', 'u4', 'u7'], { kind: 'grace', askAt: null }),
+      P('g2', 'h7', 'u7', '엄마', '사춘기 막내가 오늘 먼저 "엄마 고마워"라고 했어요. 오래 기도하던 일인데 작은 응답을 받은 것 같아 나눠요.\n\n요즘 아이와 대화가 거의 없어서 마음이 많이 쓰였거든요. 저녁에 같이 라면을 끓여 먹다가 갑자기 그 말을 하는데 눈물이 날 뻔했어요. 함께 기도해 주신 이웃들께도 감사해요.', 50, ['u1', 'u2'], { kind: 'grace', askAt: null })
     ];
     const privatePrayers = [P('q1', 'h5', 'u5', '엄마', '요즘 부부가 대화가 많이 줄었어요. 조용히 기도 부탁드려요.', 6, [], { scope: 'leaders' })];
     const d = new Date(); const mon = new Date(d.getTime() + ((8 - d.getDay()) % 7 || 7) * DAY);
@@ -235,7 +237,7 @@ class FirebaseStore {
 
 /* ---------- 상태와 계산 ---------- */
 const store = CFG.firebase ? new FirebaseStore(CFG.firebase) : new DemoStore();
-let S = { village: null, houses: [], members: [], prayers: [], privatePrayers: [], events: [], broadcasts: [], notes: [] };
+let S = { village: null, houses: [], members: [], prayers: [], graces: [], privatePrayers: [], events: [], broadcasts: [], notes: [] };
 let UI = {}; // 화면별 임시 상태
 let ME = null;
 
@@ -297,7 +299,7 @@ ACT.go = (h) => go(h);
 function dock(active) {
   const items = isLeader()
     ? [['note', '기도 노트', '#FFD0C4', 'notebook'], ['cal', '마을 달력', '#CDE7F5', 'calendar'], ['cast', '방송', '#FFE9B8', 'broadcast'], ['home', '우리 집', '#D6EBC2', 'me']]
-    : [['map', '마을', '#D6EBC2', 'map'], ['cal', '마을 달력', '#CDE7F5', 'calendar'], ['note', '기도 올리기', '#FFD0C4', 'write'], ['home', '우리 집', '#FFE9B8', 'me']];
+    : [['map', '마을', '#D6EBC2', 'map'], ['cal', '마을 달력', '#CDE7F5', 'calendar'], ['note', '기도·나눔', '#FFD0C4', 'write'], ['home', '우리 집', '#FFE9B8', 'me']];
   if (isLeader() && active !== 'map') items[0] = ['map', '마을', '#D6EBC2', 'map'];
   return `<nav class="dock" aria-label="하단 메뉴">${items.map(([ic, label, bg, to]) => `<a href="#/${to}" ${active === to ? 'aria-current="page"' : ''}><span style="background:${bg}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A3420" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DOCK_ICONS[ic]}"/></svg></span>${label}</a>`).join('')}</nav>`;
 }
@@ -318,6 +320,7 @@ routes.map = () => {
       ${ppl.map((m, i) => `<img class="ch" src="${charImg(m.char)}" alt="" style="left:${ppl.length > 1 ? 44 + i * 22 : 58}px;top:${42 + i * 2}px">`).join('')}
       ${cnt ? `<span class="flag">${ICON.flag}</span><span class="badge" style="position:absolute;left:-6px;top:0">${cnt}</span>` : ''}
       ${ev ? `<span class="tag ev">${esc(ev)}</span>` : ''}
+      ${S.graces.some((g) => g.houseId === h.id && isNew(g)) ? '<span class="gmark" title="새 은혜나눔">✨</span>' : ''}
       <span class="plate${h.id === me.houseId ? ' mine' : ''}">${h.id === me.houseId ? '★ ' : ''}${esc(h.name)}</span>
     </button>`;
   }).join('');
@@ -386,18 +389,36 @@ routes.house = (hid) => {
     ${!mine ? `<div class="grid3">
       <button class="chip ${said === 'pray' ? 'on' : ''}" data-act="prayAll:${h.id}">기도할게요</button>
       <button class="chip" data-act="noteOpen:${h.id}">쪽지 남기기</button>
-      <button class="chip" data-act="go:#/map">다음에</button></div>` : `<button class="btn block" data-act="go:#/write">+ 기도제목 올리기</button>`}
+      <button class="chip" data-act="go:#/map">다음에</button></div>` : `<div class="grid2"><button class="btn" data-act="writeMode:pray">+ 기도제목</button><button class="btn" data-act="writeMode:grace" style="background:#FFE9B8">+ 은혜 나누기</button></div>`}
     ${UI.noteFor === h.id ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><label class="field"><span class="sub">${esc(h.name)}에게 쪽지 (집주인만 봐요)</span><textarea class="txt" id="noteText" maxlength="300" placeholder="예) 기도하고 있어요. 힘내세요!"></textarea></label><button class="btn" data-act="noteSend:${h.id}">우체통에 넣기</button></div>` : ''}
     <div class="board"><h2>${esc(h.name)} 문 앞 게시판</h2>
       ${ev.slice(0, 3).map((e) => `<div class="card" style="background:#FFE9B8;padding:8px 10px" ><span class="jua" style="color:#B5361F">${esc(e.from.slice(5).replace('-', '/'))}${e.to !== e.from ? '~' + esc(e.to.slice(5).replace('-', '/')) : ''}</span> ${esc(e.label)}</div>`).join('')}
       ${prayers.length ? prayers.map((p) => prayerCard(p, mine)).join('') : '<div class="card empty">지금은 올라온 기도제목이 없어요.</div>'}
       ${myPrivate.map((p) => prayerCard(p, mine)).join('')}
     </div>
+    ${graceBoard(h, mine)}
     ${mine ? `<div class="card"><h2 style="margin-bottom:6px">받은 쪽지</h2>${notes.length ? notes.slice(0, 20).map((n) => `<div style="padding:6px 0;border-top:1px dashed #C9B48A"><span class="sub small">${esc(nameLabel(n.authorUid))} · ${ago(n.createdAt)}</span><br>${esc(n.text)}</div>`).join('') : '<p class="empty">아직 받은 쪽지가 없어요.</p>'}</div>` : `<p class="sub small row">${ICON.lock}누가 기도했는지는 ${esc(h.name)}만 볼 수 있어요.</p>`}
     ${thanks.length ? `<div class="card"><h2 style="margin-bottom:6px">감사 앨범</h2>${thanks.slice(0, 10).map((p) => `<div style="padding:6px 0;border-top:1px dashed #C9B48A">${esc(p.text || '기도가 응답됐어요')}<br><span class="between"><span class="sub small">${ago(p.createdAt)} · ${(p.prayedBy || []).length}가정이 함께 기도</span>${p.authorUid === store.uid ? `<button class="chip" data-act="delThanks:${p.id}">지우기</button>` : ''}</span></div>`).join('')}</div>` : ''}
   </div>
   ${dock('house')}`;
 };
+function graceBoard(h, mine) {
+  const list = S.graces.filter((g) => g.houseId === h.id);
+  if (!list.length) return '';
+  UI.graceOpen = UI.graceOpen || {};
+  return `<div class="card" style="display:flex;flex-direction:column;gap:2px"><h2 style="margin-bottom:4px">✨ 은혜나눔</h2>${list.slice(0, 20).map((g) => {
+    const on = (g.prayedBy || []).includes(store.uid); const cnt = (g.prayedBy || []).length; const own = g.authorUid === store.uid;
+    const long = g.text.length > 90 || (g.text.match(/\n/g) || []).length >= 3; const open = UI.graceOpen[g.id];
+    return `<div style="padding:8px 0;border-top:1px dashed #C9B48A;display:flex;flex-direction:column;gap:4px">
+      <div class="between sub small"><span>${esc(g.authorLabel || '')}</span><span>${ago(g.createdAt)}</span></div>
+      <div class="${long && !open ? 'clamp3' : ''}" style="font-size:16px;line-height:1.55;white-space:pre-line">${esc(g.text)}</div>
+      ${long ? `<button class="linkbtn" data-act="graceMore:${g.id}">${open ? '접기' : '더 보기'}</button>` : ''}
+      <div class="between"><span class="small" style="color:#2F6B2C">${cnt ? `${cnt}명이 아멘했어요` : ''}${own && cnt ? ' · ' + esc(g.prayedBy.map(nameLabel).join(', ')) : ''}</span>
+        ${own ? `<button class="chip" data-act="del:${g.id}">지우기</button>` : `<button class="chip ${on ? 'on' : ''}" data-act="pray:${g.id}" aria-pressed="${on}">${on ? '아멘 했어요' : '아멘'}</button>`}</div></div>`;
+  }).join('')}</div>`;
+}
+ACT.graceMore = (id) => { UI.graceOpen[id] = !UI.graceOpen[id]; paint(); };
+ACT.writeMode = (m) => { UI.write = UI.write || { topic: '', scope: 'all', quiet: false, text: '' }; UI.write.mode = m; UI.write.text = ''; go('#/write'); };
 function prayerCard(p, mine) {
   const on = (p.prayedBy || []).includes(store.uid);
   const cnt = (p.prayedBy || []).length;
@@ -428,15 +449,26 @@ ACT.noteSend = async (hid) => {
 };
 ACT.thanks = async (id) => { await store.setPrayer(id, { status: 'thanks', thankedAt: now() }); toast('감사 앨범으로 옮겼어요'); };
 ACT.delThanks = async (id) => { if (confirm('감사 앨범에서 이 글을 지울까요? 지우면 되돌릴 수 없어요.')) { await store.deletePrayer(id); toast('지웠어요'); } };
-ACT.del = async (id) => { if (confirm('이 기도제목을 지울까요? 지우면 되돌릴 수 없어요.')) { await store.deletePrayer(id); toast('지웠어요'); } };
+ACT.del = async (id) => { if (confirm(`이 ${S.graces.some((g) => g.id === id) ? '은혜나눔' : '기도제목'}을 지울까요? 지우면 되돌릴 수 없어요.`)) { await store.deletePrayer(id); toast('지웠어요'); } };
 
 /* ---------- 3. 기도제목 올리기 ---------- */
 routes.write = () => {
   const u = UI.write = UI.write || { topic: '', scope: 'all', quiet: false, text: '' };
   const h = myHouse();
+  const modes = `<div class="grid2"><button class="chip ${u.mode !== 'grace' ? 'on' : ''}" data-act="wMode:pray">🙏 기도제목</button><button class="chip ${u.mode === 'grace' ? 'on' : ''}" data-act="wMode:grace">✨ 은혜나눔</button></div>`;
+  if (h && u.mode === 'grace') return `<div class="topbar">${back('#/house/' + h.id, '우리 집')}<img src="${charImg(meM().char)}" alt="" style="height:70px"></div>
+  <div class="page">
+    ${modes}
+    <h1>은혜 나누기</h1><span class="sub">요즘 받은 은혜, 감사한 일을 이웃과 나눠요</span>
+    <label class="field"><span class="sr">은혜나눔</span><textarea class="txt" id="wText" maxlength="500" style="min-height:160px" placeholder="한두 줄이어도 충분해요. 키보드의 마이크 버튼을 누르면 말로 쓸 수 있어요.">${esc(u.text)}</textarea></label>
+    <span class="small sub" style="align-self:flex-end"><span id="wCount">${(u.text || '').length}</span> / 500자</span>
+    <span class="small sub">마을 이웃 모두가 볼 수 있어요. 이웃들은 '아멘'으로 함께 기뻐해요.</span>
+    <button class="btn block" data-act="submitGrace">나누기</button>
+  </div>${dock('write')}`;
   if (!h) return `<div class="page">${back('#/map')}<div class="card">먼저 입주식을 마쳐 주세요. <button class="btn block" data-act="go:#/movein/1" style="margin-top:8px">입주하러 가기</button></div></div>`;
   return `<div class="topbar">${back('#/house/' + h.id, '우리 집')}<img src="${charImg(meM().char)}" alt="" style="height:70px"></div>
   <div class="page">
+    ${modes}
     <h1>기도제목 올리기</h1><span class="sub">${esc(h.name)} 우체통에 넣어요</span>
     ${!u.quiet ? `
     <span class="sub">무엇에 대한 기도인가요? 안 골라도 괜찮아요</span>
@@ -456,6 +488,14 @@ routes.write = () => {
 };
 const keepText = () => { const t = document.getElementById('wText'); if (t) UI.write.text = t.value; };
 ACT.topic = (k) => { keepText(); const t = TOPICS.find((x) => x[0] === k); UI.write.topic = k; if (!UI.write.text || TOPICS.some((x) => UI.write.text === x[2])) UI.write.text = t[2]; paint(); };
+ACT.wMode = (m) => { keepText(); UI.write.mode = m; paint(); };
+ACT.submitGrace = async (_, el) => {
+  keepText(); const h = myHouse(); const text = (UI.write.text || '').trim();
+  if (!text) return toast('나누고 싶은 이야기를 한 줄 적어 주세요');
+  el.disabled = true;
+  await store.addPrayer({ houseId: h.id, authorLabel: meM().name || '', text, kind: 'grace', topic: 'grace', quiet: false, scope: 'all', askAt: null });
+  UI.write = null; toast('은혜를 나눴어요'); go('#/house/' + h.id);
+};
 ACT.quiet = (v) => { keepText(); UI.write.quiet = v === '1'; paint(); };
 ACT.scope = (v) => { keepText(); UI.write.scope = v; paint(); };
 ACT.submitPrayer = async (_, el) => {
@@ -698,7 +738,13 @@ ACT.setup = async () => { const c = (document.getElementById('newCode').value ||
 let started = false;
 async function start() {
   if (started) return; started = true;
-  store.onChange((d) => { S = Object.assign({}, S, d); if (S.village) paint(); });
+  store.onChange((d) => {
+    S = Object.assign({}, S, d);
+    if (d.prayers) { S.graces = d.prayers.filter((p) => p.kind === 'grace'); S.prayers = d.prayers.filter((p) => p.kind !== 'grace'); }
+    if (S.village) paint();
+  });
+  // 은혜나눔 글자 수 세기
+  document.addEventListener('input', (e) => { if (e.target.id === 'wText') { const c = document.getElementById('wCount'); if (c) c.textContent = e.target.value.length; } });
 }
 (async function boot() {
   try {
