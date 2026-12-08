@@ -108,3 +108,30 @@ textarea.txt{min-height:110px;resize:vertical;line-height:1.55}
 .clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .linkbtn{align-self:flex-start;background:none;border:0;padding:4px 0;font-family:'Jua',sans-serif;font-size:15px;color:#8A5A2B;text-decoration:underline;cursor:pointer;min-height:32px}
 .home .gmark{position:absolute;right:-6px;top:30px;width:26px;height:26px;border-radius:50%;background:#FFF6D8;border:2px solid var(--line);font-size:13px;line-height:22px;text-align:center}
+
+/* ---------- 첫 화면 다듬기: 글씨 크게, 마을 느낌 살리기 ---------- */
+/* 위 알림판이 풀밭 위에 떠 있도록 */
+.hud{background:#9FD46A;padding-bottom:10px}
+.hud .bar{height:auto;min-height:68px;padding:8px 8px 8px 20px;box-shadow:0 4px 0 rgba(74,52,32,.28)}
+.vname{font-size:26px;line-height:1.15}
+.today{font-size:16px;color:var(--sub)}
+.bell{width:50px;height:50px;border-radius:25px}
+.hud .cast{font-size:16px;line-height:1.45;padding:10px 14px;box-shadow:0 4px 0 rgba(74,52,32,.22)}
+.cast-title{font-size:17px}
+/* 집 이름표: 나무 팻말처럼 크게 */
+.plate{font-size:17px;padding:2px 11px;border-radius:10px;box-shadow:0 3px 0 rgba(74,52,32,.35)}
+.home .plate{top:98px}
+.tag{font-size:16px;padding:1px 7px;box-shadow:0 2px 0 rgba(74,52,32,.25)}
+.badge{min-width:26px;height:26px;border-radius:13px;font-size:15px}
+.home .gmark{width:30px;height:30px;font-size:15px;line-height:26px}
+.me,.me-free{background:var(--orange);border:2px solid var(--line);border-radius:8px;padding:0 8px;font-family:'Jua',sans-serif;font-size:16px}
+.me-free{display:inline-block}
+/* 아래 메뉴: 아이콘·글씨 크게, 지금 있는 곳 표시 */
+.dock a{font-size:16px;gap:5px}
+.dock a span{width:52px;height:52px;border-radius:18px;box-shadow:0 3px 0 rgba(74,52,32,.25);transition:transform .12s}
+.dock a[aria-current="page"] span{transform:translateY(-3px);box-shadow:0 5px 0 rgba(74,52,32,.35)}
+.dock a[aria-current="page"]{color:#B5561E}
+/* 누르면 살짝 눌리는 느낌 */
+.dock a:active span,.bell:active,.home:active .plate{transform:translateY(2px);box-shadow:0 1px 0 rgba(74,52,32,.3)}
+@media (prefers-reduced-motion:reduce){.dock a span{transition:none}}
+@media (max-width:370px){.vname{font-size:23px}.hud .cast{font-size:16px}.plate{font-size:16px}.dock a{font-size:15px}}

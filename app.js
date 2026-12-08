@@ -301,7 +301,7 @@ function dock(active) {
     ? [['note', '기도 노트', '#FFD0C4', 'notebook'], ['cal', '마을 달력', '#CDE7F5', 'calendar'], ['cast', '방송', '#FFE9B8', 'broadcast'], ['home', '우리 집', '#D6EBC2', 'me']]
     : [['map', '마을', '#D6EBC2', 'map'], ['cal', '마을 달력', '#CDE7F5', 'calendar'], ['note', '기도·나눔', '#FFD0C4', 'write'], ['home', '우리 집', '#FFE9B8', 'me']];
   if (isLeader() && active !== 'map') items[0] = ['map', '마을', '#D6EBC2', 'map'];
-  return `<nav class="dock" aria-label="하단 메뉴">${items.map(([ic, label, bg, to]) => `<a href="#/${to}" ${active === to ? 'aria-current="page"' : ''}><span style="background:${bg}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A3420" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DOCK_ICONS[ic]}"/></svg></span>${label}</a>`).join('')}</nav>`;
+  return `<nav class="dock" aria-label="하단 메뉴">${items.map(([ic, label, bg, to]) => `<a href="#/${to}" ${active === to ? 'aria-current="page"' : ''}><span style="background:${bg}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4A3420" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DOCK_ICONS[ic]}"/></svg></span>${label}</a>`).join('')}</nav>`;
 }
 
 /* ---------- 1. 마을 지도 ---------- */
@@ -326,11 +326,11 @@ routes.map = () => {
   }).join('');
   return `
   <div class="hud">
-    <div class="bar"><div><h1 style="font-size:22px;line-height:1.1">${esc(VILLAGE)}</h1><span class="small sub">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} · ${S.houses.length}가정</span></div>
+    <div class="bar"><div><h1 class="vname">${esc(VILLAGE)}</h1><span class="today">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} · ${S.houses.length}가정</span></div>
       <button class="bell" data-act="go:#/broadcast" aria-label="이장 방송 보기">${ICON.bell}${last && now() - last.createdAt < 3 * DAY ? '<span class="badge">!</span>' : ''}</button></div>
-    ${last ? `<div class="cast" data-act="go:#/broadcast">${ICON.cast}<span><b class="jua" style="font-size:15px">아아~ 이장입니다.</b><br>${esc(last.text.slice(0, 40))}</span></div>` : ''}
+    ${last ? `<div class="cast" data-act="go:#/broadcast">${ICON.cast}<span><b class="jua cast-title">아아~ 이장입니다.</b><br>${esc(last.text.slice(0, 40))}</span></div>` : ''}
   </div>
-  <div class="mapwrap" id="mapwrap"><div class="map" id="map" data-pad="100" style="height:930px">
+  <div class="mapwrap" id="mapwrap"><div class="map" id="map" data-pad="100" data-crop="96" style="height:930px">
     <svg width="390" height="930" viewBox="0 0 390 930" aria-hidden="true" style="position:absolute;left:0;top:0">
       <rect width="390" height="930" fill="#9FD46A"/>
       <ellipse cx="80" cy="330" rx="100" ry="60" fill="#AEDD7C"/><ellipse cx="320" cy="560" rx="110" ry="70" fill="#AEDD7C"/><ellipse cx="200" cy="200" rx="90" ry="40" fill="#AEDD7C"/>
@@ -343,7 +343,7 @@ routes.map = () => {
     <img src="${img('flowers')}" alt="" style="position:absolute;left:112px;top:470px;height:32px">
     <button class="home" style="left:116px;top:298px;width:158px;height:136px" data-act="go:#/broadcast" aria-label="테바회관"><img src="${img('hall')}" alt="" style="width:158px"><span class="plate" style="position:absolute;left:0;right:0;top:114px;margin:0 auto;width:fit-content;background:#4A3420;color:#FFE9B8">테바회관</span></button>
     ${homes}
-    ${!me.houseId ? `<div style="position:absolute;left:198px;top:440px;width:60px;text-align:center"><img src="${charImg(me.char)}" alt="내 캐릭터" style="height:70px"><div class="me" style="position:static;transform:none;display:inline-block">나</div></div>` : ''}
+    ${!me.houseId ? `<div style="position:absolute;left:198px;top:452px;width:60px;text-align:center"><img src="${charImg(me.char)}" alt="내 캐릭터" style="height:70px"><div class="me me-free" style="position:absolute;left:50px;top:22px">나</div></div>` : ''}
   </div></div>
   ${!S.houses.length ? `<div class="page"><div class="card">아직 입주한 가정이 없어요. ${isChief() ? '아래 "우리 집"에서 초대 코드를 확인해 테바원들에게 보내 주세요.' : ''}</div></div>` : ''}
   ${dock('map')}`;
@@ -353,7 +353,9 @@ function fitMap() {
   const s = Math.min(w.clientWidth / 390, 1.2);
   m.style.transform = `scale(${s})`; m.style.left = Math.max(0, (w.clientWidth - 390 * s) / 2) + 'px';
   const H = parseInt(m.style.height, 10) || 930;
-  w.style.height = (H * s + Number(m.dataset.pad || 0)) + 'px';
+  const crop = Number(m.dataset.crop || 0); // 지도 맨 위 빈 풀밭은 잘라서 집이 바로 보이게
+  m.style.top = (-crop * s) + 'px';
+  w.style.height = ((H - crop) * s + Number(m.dataset.pad || 0)) + 'px';
 }
 
 /* ---------- 2. 이웃집(우리 집) 방문 ---------- */
